@@ -1,0 +1,46 @@
+import requests
+import time
+import csv
+
+API_URL = "https://public-api.tubelab.net/v1/outliers?query=minecraft"  # example placeholder
+HEADERS = {
+    "User-Agent": "MyScraperBot/1.0 (+https://yourdomain.example)"
+}
+
+def fetch_page(page=1, per_page=100):
+    params = {
+        "page": page,
+        "per_page": per_page,
+        # maybe niche filter, RPM filter etc
+    }
+    resp = requests.get(API_URL, headers=HEADERS, params=params, timeout=15)
+    resp.raise_for_status()
+    data = resp.json()  # assuming JSON
+    return data["channels"]
+
+def main():
+    all_channels = []
+    page = 1
+    while True:
+        channels = fetch_page(page)
+        if not channels:
+            break
+        for ch in channels:
+            all_channels.append({
+                "name": ch["name"],
+                "subs": ch["subscribers"],
+                "rpm": ch.get("rpm"),
+                "revenue_est": ch.get("revenue_estimate"),
+                # etc
+            })
+        page += 1
+        time.sleep(2)  # delay
+
+    # save
+    with open("channels.csv", "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=all_channels[0].keys())
+        writer.writeheader()
+        writer.writerows(all_channels)
+
+if __name__ == "__main__":
+    main()
